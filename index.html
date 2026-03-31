@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPU Scheduling Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 20px;
+        }
+
+        h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+        }
+
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.secondary {
+            background: #6c757d;
+            margin-top: 10px;
+        }
+
+        button.secondary:hover {
+            background: #5a6268;
+        }
+
+        .process-list {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+        }
+
+        .process-item {
+            background: white;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            border-left: 4px solid #28a745;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .process-item-info {
+            flex: 1;
+            font-size: 0.9em;
+        }
+
+        .process-item-info strong {
+            color: #333;
+        }
+
+        .process-item-info span {
+            color: #666;
+        }
+
+        .process-item button {
+            background: #dc3545;
+            color: white;
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85em;
+            margin-left: 10px;
+            width: auto;
+        }
+
+        .process-item button:hover {
+            background: #c82333;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .output-section {
+            grid-column: 1 / -1;
+        }
+
+        .gantt-chart {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .gantt-chart h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .timeline-container {
+            overflow-x: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .timeline {
+            display: flex;
+            align-items: flex-end;
+            min-height: 150px;
+            position: relative;
+            padding-bottom: 30px;
+        }
+
+        .timeline-bar {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.9em;
+            border-radius: 4px;
+            margin: 0 2px;
+            min-width: 60px;
+            position: relative;
+        }
+
+        .timeline-bar-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 80px;
+            padding: 5px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .timeline-bar-label {
+            font-size: 0.85em;
+            margin-top: 5px;
+            color: #333;
+        }
+
+        .timeline-axis {
+            display: flex;
+            margin-top: 10px;
+            height: 30px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        .timeline-tick {
+            flex: 0 0 auto;
+            text-align: center;
+            font-size: 0.85em;
+            color: #666;
+            border-left: 1px solid #999;
+            height: 8px;
+            position: relative;
+        }
+
+        .timeline-number {
+            position: absolute;
+            top: 12px;
+            transform: translateX(-50%);
+            white-space: nowrap;
+        }
+
+        .metrics {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .metrics h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #f5f5f5;
+        }
+
+        .summary-metrics {
+            background: #e7f3ff;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #2196f3;
+            margin-top: 15px;
+        }
+
+        .summary-metrics h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #ddd;
+            font-size: 0.95em;
+        }
+
+        .metric-row:last-child {
+            border-bottom: none;
+        }
+
+        .metric-label {
+            color: #555;
+            font-weight: 500;
+        }
+
+        .metric-value {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .color-legend {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+            padding: 10px;
+        }
+
+        .color-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9em;
+        }
+
+        .color-box {
+            width: 30px;
+            height: 30px;
+            border-radius: 4px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .empty-state p {
+            font-size: 1.1em;
+            margin-bottom: 10px;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            border-left: 4px solid #f5c6cb;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            border-left: 4px solid #c3e6cb;
+        }
+
+        @media (max-width: 1024px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .color-0 { background: #FF6B6B; }
+        .color-1 { background: #4ECDC4; }
+        .color-2 { background: #45B7D1; }
+        .color-3 { background: #FFA07A; }
+        .color-4 { background: #98D8C8; }
+        .color-5 { background: #F7DC6F; }
+        .color-6 { background: #BB8FCE; }
+        .color-7 { background: #85C1E2; }
+        .color-8 { background: #F8B4D0; }
+        .color-9 { background: #82E0AA; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 CPU Scheduling Simulator</h1>
+            <p class="subtitle">Visualize process scheduling algorithms with Gantt charts and metrics</p>
+        </header>
+
+        <div class="content">
+            <!-- Input Section -->
+            <div class="section">
+                <h2>Input Processes</h2>
+                <div class="form-group">
+                    <label for="processId">Process ID (e.g., P1):</label>
+                    <input type="text" id="processId" placeholder="P1">
+                </div>
+                <div class="form-group">
+                    <label for="arrivalTime">Arrival Time:</label>
+                    <input type="number" id="arrivalTime" placeholder="0" min="0">
+                </div>
+                <div class="form-group">
+                    <label for="burstTime">Burst Time:</label>
+                    <input type="number" id="burstTime" placeholder="5" min="1">
+                </div>
+                <div class="form-group">
+                    <label for="priority">Priority (for Priority Scheduling):</label>
+                    <input type="number" id="priority" placeholder="1" min="1">
+                </div>
+                <button onclick="addProcess()">Add Process</button>
+
+                <h3 style="margin-top: 25px; margin-bottom: 15px; color: #333;">Added Processes</h3>
+                <div class="process-list" id="processList">
+                    <div class="empty-state">
+                        <p>No processes added yet</p>
+                    </div>
+                </div>
+                <button class="secondary" onclick="clearAllProcesses()">Clear All</button>
+            </div>
+
+            <!-- Algorithm Selection -->
+            <div class="section">
+                <h2>Algorithm Selection</h2>
+                <div class="form-group">
+                    <label for="algorithm">Select Algorithm:</label>
+                    <select id="algorithm">
+                        <option value="FCFS">First-Come, First-Served (FCFS)</option>
+                        <option value="SJF">Shortest Job First (SJF) - Non-preemptive</option>
+                        <option value="SRTF">Shortest Remaining Time First (SRTF) - Preemptive</option>
+                        <option value="Priority">Priority Scheduling - Non-preemptive</option>
+                        <option value="PriorityPreemptive">Priority Scheduling - Preemptive</option>
+                        <option value="RR">Round Robin</option>
+                    </select>
+                </div>
+                <div class="form-group" id="quantumGroup" style="display: none;">
+                    <label for="quantum">Time Quantum (for Round Robin):</label>
+                    <input type="number" id="quantum" placeholder="2" min="1" value="2">
+                </div>
+                <button onclick="scheduleProcesses()" style="margin-bottom: 10px;">Schedule Processes</button>
+                <button class="secondary" onclick="exportResults()">Export Results</button>
+
+                <div id="messageArea"></div>
+            </div>
+
+            <!-- Output Section -->
+            <div class="output-section section">
+                <div id="outputArea">
+                    <div class="empty-state">
+                        <p>👈 Add processes and select an algorithm to see results</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data storage
+        let processes = [];
+        let schedulingResult = null;
+
+        // Color palette for Gantt chart
+        const colors = [
+            '#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8',
+            '#F7DC6F', '#BB8FCE', '#85C1E2', '#F8B4D0', '#82E0AA'
+        ];
+
+        // Add process to list
+        function addProcess() {
+            const id = document.getElementById('processId').value.trim();
+            const arrival = parseInt(document.getElementById('arrivalTime').value) || 0;
+            const burst = parseInt(document.getElementById('burstTime').value);
+            const priority = parseInt(document.getElementById('priority').value) || 1;
+
+            if (!id || !burst) {
+                showMessage('Please fill in Process ID and Burst Time', 'error');
+                return;
+            }
+
+            if (processes.some(p => p.id === id)) {
+                showMessage('Process ID already exists', 'error');
+                return;
+            }
+
+            processes.push({
+                id,
+                arrival,
+                burst,
+                priority,
+                originalBurst: burst
+            });
+
+            document.getElementById('processId').value = '';
+            document.getElementById('arrivalTime').value = '0';
+            document.getElementById('burstTime').value = '';
+            document.getElementById('priority').value = '1';
+
+            renderProcessList();
+            showMessage(`Process ${id} added successfully`, 'success');
+        }
+
+        // Render process list
+        function renderProcessList() {
+            const list = document.getElementById('processList');
+            if (processes.length === 0) {
+                list.innerHTML = '<div class="empty-state"><p>No processes added yet</p></div>';
+                return;
+            }
+
+            list.innerHTML = processes.map((p, idx) => `
+                <div class="process-item">
+                    <div class="process-item-info">
+                        <strong>${p.id}</strong>
+                        <span>| Arrival: ${p.arrival}</span>
+                        <span>| Burst: ${p.burst}</span>
+                        <span>| Priority: ${p.priority}</span>
+                    </div>
+                    <button onclick="removeProcess(${idx})">Remove</button>
+                </div>
+            `).join('');
+        }
+
+        // Remove process
+        function removeProcess(index) {
+            processes.splice(index, 1);
+            renderProcessList();
+        }
+
+        // Clear all processes
+        function clearAllProcesses() {
+            if (confirm('Are you sure you want to clear all processes?')) {
+                processes = [];
+                schedulingResult = null;
+                renderProcessList();
+                document.getElementById('outputArea').innerHTML = '<div class="empty-state"><p>👈 Add processes and select an algorithm to see results</p></div>';
+                clearMessageArea();
+            }
+        }
+
+        // Show message
+        function showMessage(msg, type) {
+            const area = document.getElementById('messageArea');
+            const className = type === 'error' ? 'error' : 'success';
+            area.innerHTML = `<div class="${className}">${msg}</div>`;
+            setTimeout(() => {
+                area.innerHTML = '';
+            }, 4000);
+        }
+
+        // Clear message area
+        function clearMessageArea() {
+            document.getElementById('messageArea').innerHTML = '';
+        }
+
+        // Toggle quantum group visibility
+        document.getElementById('algorithm').addEventListener('change', function() {
+            document.getElementById('quantumGroup').style.display = 
+                this.value === 'RR' ? 'block' : 'none';
+        });
+
+        // SCHEDULING ALGORITHMS
+
+        // FCFS Algorithm
+        function scheduleFCFS() {
+            if (processes.length === 0) return null;
+
+            const sorted = [...processes].sort((a, b) => a.arrival - b.arrival);
+            const result = [];
+            let currentTime = 0;
+
+            sorted.forEach((p, idx) => {
+                const startTime = Math.max(currentTime, p.arrival);
+                const endTime = startTime + p.burst;
+                result.push({
+                    id: p.id,
+                    start: startTime,
+                    end: endTime,
+                    burst: p.burst,
+                    arrival: p.arrival
+                });
+                currentTime = endTime;
+            });
+
+            return result;
+        }
+
+        // SJF Algorithm (Non-preemptive)
+        function scheduleSJF() {
+            if (processes.length === 0) return null;
+
+            const remaining = [...processes].map(p => ({...p}));
+            const result = [];
+            let currentTime = 0;
+
+            while (remaining.length > 0) {
+                const available = remaining.filter(p => p.arrival <= currentTime);
+                if (available.length === 0) {
+                    // No process available yet, jump to next arrival
+                    const next = remaining.reduce((min, p) => 
+                        p.arrival < min.arrival ? p : min);
+                    currentTime = next.arrival;
+                } else {
+                    // Select shortest burst time
+                    const shortest = available.reduce((min, p) => 
+                        p.burst < min.burst ? p : min);
+                    const startTime = currentTime;
+                    const endTime = startTime + shortest.burst;
+                    
+                    result.push({
+                        id: shortest.id,
+                        start: startTime,
+                        end: endTime,
+                        burst: shortest.burst,
+                        arrival: shortest.arrival
+                    });
+
+                    currentTime = endTime;
+                    remaining.splice(remaining.indexOf(shortest), 1);
+                }
+            }
+
+            return result;
+        }
+
+        // SRTF Algorithm (Preemptive)
+        function scheduleSRTF() {
+            if (processes.length === 0) return null;
+
+            const remaining = [...processes].map(p => ({...p}));
+            const result = [];
+            let currentTime = 0;
+            const maxTime = Math.max(...processes.map(p => p.arrival + p.burst)) + 100;
+
+            while (remaining.length > 0 && currentTime < maxTime) {
+                const available = remaining.filter(p => p.arrival <= currentTime);
+                if (available.length === 0) {
+                    currentTime = Math.min(...remaining.map(p => p.arrival));
+                } else {
+                    const shortest = available.reduce((min, p) => 
+                        p.burst < min.burst ? p : min);
+                    
+                    const nextTime = Math.min(
+                        currentTime + 1,
+                        ...available.filter(p => p !== shortest && p.arrival > currentTime)
+                            .map(p => p.arrival)
+                    );
+
+                    result.push({
+                        id: shortest.id,
+                        start: currentTime,
+                        end: currentTime + 1,
+                        burst: 1,
+                        arrival: shortest.arrival
+                    });
+
+                    shortest.burst--;
+                    currentTime++;
+
+                    if (shortest.burst === 0) {
+                        remaining.splice(remaining.indexOf(shortest), 1);
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        // Priority Scheduling (Non-preemptive)
+        function schedulePriority() {
+            if (processes.length === 0) return null;
+
+            const remaining = [...processes].map(p => ({...p}));
+            const result = [];
+            let currentTime = 0;
+
+            while (remaining.length > 0) {
+                const available = remaining.filter(p => p.arrival <= currentTime);
+                if (available.length === 0) {
+                    const next = remaining.reduce((min, p) => 
+                        p.arrival < min.arrival ? p : min);
+                    currentTime = next.arrival;
+                } else {
+                    const highest = available.reduce((max, p) => 
+                        p.priority < max.priority ? p : max);
+                    
+                    const startTime = currentTime;
+                    const endTime = startTime + highest.burst;
+                    
+                    result.push({
+                        id: highest.id,
+                        start: startTime,
+                        end: endTime,
+                        burst: highest.burst,
+                        arrival: highest.arrival
+                    });
+
+                    currentTime = endTime;
+                    remaining.splice(remaining.indexOf(highest), 1);
+                }
+            }
+
+            return result;
+        }
+
+        // Priority Scheduling (Preemptive)
+        function schedulePriorityPreemptive() {
+            if (processes.length === 0) return null;
+
+            const remaining = [...processes].map(p => ({...p}));
+            const result = [];
+            let currentTime = 0;
+            const maxTime = Math.max(...processes.map(p => p.arrival + p.burst)) + 100;
+
+            while (remaining.length > 0 && currentTime < maxTime) {
+                const available = remaining.filter(p => p.arrival <= currentTime);
+                if (available.length === 0) {
+                    currentTime = Math.min(...remaining.map(p => p.arrival));
+                } else {
+                    const highest = available.reduce((max, p) => 
+                        p.priority < max.priority ? p : max);
+                    
+                    result.push({
+                        id: highest.id,
+                        start: currentTime,
+                        end: currentTime + 1,
+                        burst: 1,
+                        arrival: highest.arrival
+                    });
+
+                    highest.burst--;
+                    currentTime++;
+
+                    if (highest.burst === 0) {
+                        remaining.splice(remaining.indexOf(highest), 1);
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        // Round Robin Algorithm
+        function scheduleRoundRobin() {
+            if (processes.length === 0) return null;
+
+            const quantum = parseInt(document.getElementById('quantum').value) || 2;
+            const queue = [];
+            const result = [];
+            let currentTime = 0;
+
+            // Add initial processes to queue that have arrived at time 0
+            processes.forEach(p => {
+                if (p.arrival === 0) queue.push({...p});
+            });
+
+            const remaining = [...processes];
+
+            while (queue.length > 0 || remaining.length > 0) {
+                // Add newly arrived processes
+                remaining.forEach((p, idx) => {
+                    if (p.arrival <= currentTime && !queue.some(q => q.id === p.id)) {
+                        queue.push({...p});
+                    }
+                });
+                remaining.forEach((p, idx) => {
+                    if (queue.some(q => q.id === p.id)) {
+                        remaining.splice(remaining.indexOf(p), 1);
+                    }
+                });
+
+                if (queue.length === 0 && remaining.length > 0) {
+                    // Jump to next arrival
+                    const nextArrival = Math.min(...remaining.map(p => p.arrival));
+                    currentTime = nextArrival;
+                    queue.push({...remaining[remaining.findIndex(p => p.arrival === nextArrival)]});
+                    remaining.splice(remaining.findIndex(p => p.arrival === nextArrival), 1);
+                    continue;
+                }
+
+                const process = queue.shift();
+                const timeSlice = Math.min(quantum, process.burst);
+                
+                result.push({
+                    id: process.id,
+                    start: currentTime,
+                    end: currentTime + timeSlice,
+                    burst: timeSlice,
+                    arrival: process.arrival
+                });
+
+                process.burst -= timeSlice;
+                currentTime += timeSlice;
+
+                if (process.burst > 0) {
+                    queue.push(process);
+                }
+
+                // Check for new arrivals
+                remaining.forEach((p, idx) => {
+                    if (p.arrival <= currentTime && !queue.some(q => q.id === p.id)) {
+                        queue.push({...p});
+                    }
+                });
+            }
+
+            return result;
+        }
+
+        // Calculate metrics
+        function calculateMetrics(executionOrder) {
+            const processMetrics = {};
+            const originalProcesses = {};
+            
+            processes.forEach(p => {
+                originalProcesses[p.id] = p;
+            });
+
+            executionOrder.forEach(execution => {
+                if (!processMetrics[execution.id]) {
+                    processMetrics[execution.id] = {
+                        id: execution.id,
+                        arrival: execution.arrival,
+                        burst: originalProcesses[execution.id].burst,
+                        startTime: execution.start,
+                        endTime: execution.end,
+                        firstStart: execution.start
+                    };
+                } else {
+                    processMetrics[execution.id].endTime = execution.end;
+                }
+            });
+
+            Object.values(processMetrics).forEach(metric => {
+                metric.turnaroundTime = metric.endTime - metric.arrival;
+                metric.waitingTime = metric.turnaroundTime - metric.burst;
+                metric.responseTime = metric.firstStart - metric.arrival;
+            });
+
+            const metrics = Object.values(processMetrics);
+            const avgWaitingTime = metrics.reduce((sum, m) => sum + m.waitingTime, 0) / metrics.length;
+            const avgTurnaroundTime = metrics.reduce((sum, m) => sum + m.turnaroundTime, 0) / metrics.length;
+            const avgResponseTime = metrics.reduce((sum, m) => sum + m.responseTime, 0) / metrics.length;
+
+            return {
+                metrics,
+                avgWaitingTime,
+                avgTurnaroundTime,
+                avgResponseTime
+            };
+        }
+
+        // Main scheduling function
+        function scheduleProcesses() {
+            if (processes.length === 0) {
+                showMessage('Please add at least one process', 'error');
+                return;
+            }
+
+            const algorithm = document.getElementById('algorithm').value;
+            let executionOrder = null;
+
+            switch(algorithm) {
+                case 'FCFS':
+                    executionOrder = scheduleFCFS();
+                    break;
+                case 'SJF':
+                    executionOrder = scheduleSJF();
+                    break;
+                case 'SRTF':
+                    executionOrder = scheduleSRTF();
+                    break;
+                case 'Priority':
+                    executionOrder = schedulePriority();
+                    break;
+                case 'PriorityPreemptive':
+                    executionOrder = schedulePriorityPreemptive();
+                    break;
+                case 'RR':
+                    executionOrder = scheduleRoundRobin();
+                    break;
+            }
+
+            if (!executionOrder) return;
+
+            const metrics = calculateMetrics(executionOrder);
+            schedulingResult = { executionOrder, metrics, algorithm };
+
+            displayResults(executionOrder, metrics, algorithm);
+        }
+
+        // Display results
+        function displayResults(executionOrder, metricsData, algorithm) {
+            const output = document.getElementById('outputArea');
+            
+            // Get unique colors for each process
+            const processColors = {};
+            processes.forEach((p, idx) => {
+                processColors[p.id] = colors[idx % colors.length];
+            });
+
+            // Generate Gantt chart
+            const maxTime = Math.max(...executionOrder.map(e => e.end));
+            let ganttHTML = `
+                <div class="gantt-chart">
+                    <h3>Gantt Chart (${algorithm})</h3>
+                    <div class="timeline-container">
+                        <div class="timeline">
+                            ${executionOrder.map(exec => {
+                                const start = exec.start;
+                                const end = exec.end;
+                                const width = ((end - start) / maxTime) * 100;
+                                return `
+                                    <div class="timeline-bar" style="flex: 0 0 calc(${width}% - 4px); background: ${processColors[exec.id]};border: 2px solid #333;">
+                                        <div class="timeline-bar-content">
+                                            <div>${exec.id}</div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                        <div class="timeline-axis">
+                            ${Array.from({ length: maxTime + 1 }, (_, i) => {
+                                const width = (1 / maxTime) * 100;
+                                return `
+                                    <div class="timeline-tick" style="flex: 0 0 calc(${width}% - ${i === 0 ? 0 : 0.5}px);">
+                                        <div class="timeline-number">${i}</div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                    <div class="color-legend">
+                        ${processes.map(p => `
+                            <div class="color-item">
+                                <div class="color-box" style="background: ${processColors[p.id]};"></div>
+                                <span>${p.id} (Arrival: ${p.arrival}, Burst: ${p.burst})</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            // Generate metrics table
+            let metricsHTML = `
+                <div class="metrics">
+                    <h3>Performance Metrics</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Process</th>
+                                <th>Arrival Time</th>
+                                <th>Burst Time</th>
+                                <th>Start Time</th>
+                                <th>Completion Time</th>
+                                <th>Waiting Time</th>
+                                <th>Turnaround Time</th>
+                                <th>Response Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${metricsData.metrics.map(m => `
+                                <tr>
+                                    <td><strong>${m.id}</strong></td>
+                                    <td>${m.arrival}</td>
+                                    <td>${m.burst}</td>
+                                    <td>${m.startTime}</td>
+                                    <td>${m.endTime}</td>
+                                    <td>${m.waitingTime}</td>
+                                    <td>${m.turnaroundTime}</td>
+                                    <td>${m.responseTime}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                    <div class="summary-metrics">
+                        <h4>Summary</h4>
+                        <div class="metric-row">
+                            <span class="metric-label">Average Waiting Time:</span>
+                            <span class="metric-value">${metricsData.avgWaitingTime.toFixed(2)} units</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Average Turnaround Time:</span>
+                            <span class="metric-value">${metricsData.avgTurnaroundTime.toFixed(2)} units</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Average Response Time:</span>
+                            <span class="metric-value">${metricsData.avgResponseTime.toFixed(2)} units</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            output.innerHTML = ganttHTML + metricsHTML;
+            showMessage(`Scheduling completed using ${algorithm}`, 'success');
+        }
+
+        // Export results as CSV
+        function exportResults() {
+            if (!schedulingResult) {
+                showMessage('Please schedule processes first', 'error');
+                return;
+            }
+
+            const { metrics, algorithm } = schedulingResult;
+            let csv = 'Process,Arrival Time,Burst Time,Start Time,Completion Time,Waiting Time,Turnaround Time,Response Time\n';
+            
+            metrics.metrics.forEach(m => {
+                csv += `${m.id},${m.arrival},${m.burst},${m.startTime},${m.endTime},${m.waitingTime},${m.turnaroundTime},${m.responseTime}\n`;
+            });
+
+            csv += `\nAverage Waiting Time,${metrics.avgWaitingTime.toFixed(2)}\n`;
+            csv += `Average Turnaround Time,${metrics.avgTurnaroundTime.toFixed(2)}\n`;
+            csv += `Average Response Time,${metrics.avgResponseTime.toFixed(2)}\n`;
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `scheduling-results-${algorithm}-${new Date().getTime()}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+
+        // Example: Load sample data
+        function loadSampleData() {
+            processes = [
+                { id: 'P1', arrival: 0, burst: 8, priority: 3, originalBurst: 8 },
+                { id: 'P2', arrival: 1, burst: 4, priority: 1, originalBurst: 4 },
+                { id: 'P3', arrival: 2, burst: 2, priority: 2, originalBurst: 2 },
+                { id: 'P4', arrival: 3, burst: 1, priority: 4, originalBurst: 1 }
+            ];
+            renderProcessList();
+            showMessage('Sample data loaded', 'success');
+        }
+
+        // Initialize
+        renderProcessList();
+    </script>
+</body>
+</html>
